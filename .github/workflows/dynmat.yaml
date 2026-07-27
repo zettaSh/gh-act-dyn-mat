@@ -1,0 +1,38 @@
+name: DynMat
+
+on: 
+  - push
+  - workflow_dispatch
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    outputs:
+      vers: ${{ steps.set.outputs.vers }}
+    steps:
+      - id: set
+        run: |
+            ts=$(date +%s)
+            last6="${ts: -6}"
+
+            arr=("a${last6:0:2}" "b${last6:2:2}" "c${last6:4:2}")
+            
+            out="vers=["
+            for i in "${!arr[@]}"; do
+              ((i > 0)) && out+=","
+              out+="\"${arr[i]}\""
+            done
+            out+="]"
+            
+            echo "$out"
+            echo "$out" >> $GITHUB_OUTPUT
+            cat $GITHUB_OUTPUT
+
+  build:
+    needs: [generate]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        ver: ${{ fromJson(needs.generate.outputs.vers) }}
+    steps:
+      - run: echo ver=${{ matrix.ver }}
